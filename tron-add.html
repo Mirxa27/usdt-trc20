@@ -3,94 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Add Tether USD (TRC20) with its icon</title>
+<title>Add Tether USD (TRC20)</title>
 <link rel="icon" href="assets/logo.png">
 <style>
-  :root { --teal:#009393; --ink:#0d1117; --muted:#6b7280; }
+  :root { --teal:#009393; }
   * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-         background:#0b0f14; color:#e6edf3; }
-  main { max-width:640px; margin:0 auto; padding:32px 20px 64px; }
-  h1 { font-size:1.4rem; margin:0 0 6px; }
-  p.lead { color:var(--muted); margin:0 0 24px; }
-  .card { background:#121821; border:1px solid #1f2937; border-radius:14px; padding:20px; margin:0 0 18px; }
+  body { margin:0; font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#0b0f14; color:#e6edf3; }
+  main { max-width:640px; margin:0 auto; padding:28px 20px 64px; }
+  h1 { font-size:1.3rem; margin:0 0 6px; }
+  p.lead { color:#8b949e; margin:0 0 20px; font-size:.95rem; }
+  .card { background:#121821; border:1px solid #1f2937; border-radius:14px; padding:18px; margin:0 0 16px; }
   .row { display:flex; gap:14px; align-items:center; }
-  img.logo { width:56px; height:56px; border-radius:12px; background:#009393; }
-  .addr { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82rem; word-break:break-all; color:#9ca3af; }
-  button { font:inherit; font-weight:600; cursor:pointer; background:var(--teal); color:#fff; border:0;
-           border-radius:10px; padding:12px 18px; width:100%; margin-top:14px; }
-  button:disabled { opacity:.55; cursor:default; }
-  #out { margin-top:14px; font-size:.9rem; color:#9ca3af; min-height:1.2em; }
-  ol { padding-left:20px; color:#9ca3af; font-size:.92rem; }
-  code { background:#1b2430; padding:1px 6px; border-radius:5px; font-size:.85em; }
+  img.logo { width:52px; height:52px; border-radius:12px; }
+  .addr { font-family:ui-monospace,Menlo,monospace; font-size:.78rem; word-break:break-all; color:#8b949e; margin-top:10px; }
+  button { font:inherit; font-weight:600; cursor:pointer; background:var(--teal); color:#fff; border:0; border-radius:10px; padding:12px 16px; width:100%; margin-top:12px; }
+  button.alt { background:#1f2937; }
+  #log { margin-top:12px; font-family:ui-monospace,Menlo,monospace; font-size:.76rem; color:#9ca3af; white-space:pre-wrap; word-break:break-word; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Add Tether USD with its icon</h1>
-  <p class="lead">TRC-20 on TRON. One tap adds the token to your wallet with the logo attached, so it renders with the icon before any registry listing goes live.</p>
+  <h1>Add Tether USD</h1>
+  <p class="lead">TRC-20 · 6 decimals. Tap, approve, done — the log below shows exactly what the wallet answered.</p>
 
   <div class="card">
     <div class="row">
       <img class="logo" src="assets/logo.png" alt="USDT">
       <div>
         <div style="font-weight:700">Tether USD</div>
-        <div style="color:#9ca3af;font-size:.9rem">USDT · 6 decimals</div>
+        <div style="color:#8b949e;font-size:.88rem">USDT · TRC-20</div>
       </div>
     </div>
-    <div class="addr" style="margin-top:12px">TR7NHc319EDyS1tEsLt4U15moiNt5WWmuG</div>
-    <button id="go">Add to wallet</button>
-    <div id="out" role="status" aria-live="polite"></div>
-  </div>
-
-  <div class="card">
-    <strong>If the button does nothing</strong>
-    <ol>
-      <li>Open this page inside the wallet's own browser (Trust Wallet → DApps, or TronLink → Discover).</li>
-      <li>Make sure the wallet is on <strong>TRON</strong> mainnet.</li>
-      <li>Approve the add prompt. The wallet stores the image locally with the asset.</li>
-    </ol>
-    <p style="color:#6b7280;font-size:.85rem;margin-bottom:0">Wallets that don't implement <code>wallet_watchAsset</code> for TRC-20 need the token added by contract address; the icon then appears once the registry listing merges.</p>
+    <div class="addr">TR7NHc319EDyS1tEsLt4U15moiNt5WWmuG</div>
+    <button id="a">Add to wallet</button>
+    <button id="b" class="alt">Try alternate request</button>
+    <div id="log">ready</div>
   </div>
 </main>
 
 <script>
 const ADDRESS = "TR7NHc319EDyS1tEsLt4U15moiNt5WWmuG";
 const IMAGE = new URL("assets/logo.png", location.href).href;
-const out = document.getElementById("out");
-const btn = document.getElementById("go");
+const log = document.getElementById("log");
+const say = (s) => { log.textContent += "\n" + s; };
 
-function provider() {
-  if (window.tronLink && window.tronLink.request) return window.tronLink;
-  if (window.tronWeb && window.tronLink) return window.tronLink;
-  if (window.tronWeb && window.tronWeb.request) return window.tronWeb;
-  if (window.imToken && window.imToken.request) return window.imToken;
-  return null;
+function providers() {
+  const out = [];
+  if (window.tronLink && typeof window.tronLink.request === "function") out.push(["tronLink", window.tronLink]);
+  if (window.tronWeb && typeof window.tronWeb.request === "function") out.push(["tronWeb", window.tronWeb]);
+  if (window.imToken && typeof window.imToken.request === "function") out.push(["imToken", window.imToken]);
+  if (window.ethereum && typeof window.ethereum.request === "function") out.push(["ethereum", window.ethereum]);
+  return out;
 }
 
-btn.addEventListener("click", async () => {
-  const p = provider();
-  if (!p) {
-    out.textContent = "No TRON provider found — open this page inside your wallet's browser.";
-    return;
-  }
-  btn.disabled = true;
-  out.textContent = "Waiting for the wallet…";
+async function attempt(p, params) {
   try {
-    const res = await p.request({
-      method: "wallet_watchAsset",
-      params: {
-        type: "TRC20",
-        options: { address: ADDRESS, symbol: "USDT", decimals: 6, image: IMAGE }
-      }
-    });
-    out.textContent = res ? "Added. Check your token list." : "Request was declined.";
+    const res = await p.request({ method: "wallet_watchAsset", params });
+    return { returned: res === undefined ? "undefined" : res };
   } catch (e) {
-    out.textContent = "Wallet error: " + (e && e.message ? e.message : e);
-  } finally {
-    btn.disabled = false;
+    return { error: (e && (e.message || e.code)) || String(e) };
   }
-});
+}
+
+document.getElementById("a").onclick = async () => {
+  log.textContent = "";
+  const list = providers();
+  say("providers: " + (list.map(x => x[0]).join(", ") || "none"));
+  if (!list.length) return;
+  const [name, p] = list[0];
+  say(name + " TRC20+image -> " + JSON.stringify(await attempt(p, {
+    type: "TRC20", options: { address: ADDRESS, symbol: "USDT", decimals: 6, image: IMAGE }
+  })));
+};
+
+document.getElementById("b").onclick = async () => {
+  log.textContent = "";
+  const list = providers();
+  if (!list.length) { say("none"); return; }
+  const [name, p] = list[0];
+  const variants = [
+    { type: "trc20", options: { address: ADDRESS, symbol: "USDT", decimals: 6, image: IMAGE } },
+    { type: "TRC20", options: { address: ADDRESS, symbol: "USDT", decimals: 6 } },
+    { type: "trc20", options: { address: ADDRESS, symbol: "USDT", decimals: 6 } },
+  ];
+  for (const params of variants) {
+    const r = await attempt(p, params);
+    say(name + " " + params.type + (params.options.image ? "+image" : "") + " -> " + JSON.stringify(r));
+    if (r.returned === true) break;
+  }
+};
+
+say("providers: " + (providers().map(x => x[0]).join(", ") || "none detected yet"));
 </script>
 </body>
 </html>
